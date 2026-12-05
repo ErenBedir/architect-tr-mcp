@@ -1,101 +1,133 @@
-# mimar-mcp
+# architect-tr-mcp
 
-**Mimarlık için Türkçe MCP sunucusu.** Claude, Cursor ya da MCP destekleyen başka bir yapay zekâ asistanına bağlayınca asistan
-Türk imar yönetmeliğine göre hesap yapabiliyor: emsal ve TAKS, bahçe mesafeleri, merdiven ve rampa boyutları, asgari oda
-ölçüleri, kat yükseklikleri, ihtiyaç programı, güneş açısı ve gölge boyu, ölçek ve pafta seçimi.
+**Mimari proje çizen ve Türk yönetmeliklerine göre hesap yapan MCP sunucusu.**
 
-Dil modelleri bu sayıları sık sık uydurur ya da başka ülkenin yönetmeliğiyle karıştırır. Bu sunucu hesabı kodla yapıyor ve
-her sonucun yanına yönetmelikteki madde numarasını koyuyor.
+Claude, Cursor ya da MCP destekleyen başka bir asistana bağlayınca asistan:
 
-```
-Sen:    Samsun'da 820 m² parsel, emsal 1.50, TAKS 0.35. 6 katlı konut yapacağım. Ne kadar inşaat alanım var,
-        bahçe mesafeleri ne olur, 3.00 m kat yüksekliğinde merdiveni nasıl çözerim?
+- **Proje çizer:** plan, kesit, merdiven, temel planı, döşeme kalıp planı, ahşap döşeme, karkas duvar, çatı makası.
+  Çıktılar katmanlı **DXF** dosyalarıdır (AutoCAD, ArchiCAD, Rhino, LibreCAD) ve yanında SVG/PNG önizleme gelir.
+- **Taşıyıcı sistemleri bilir:** tekil, sürekli, radye ve kazıklı temeller; kirişli plak, dişli, kaset ve kirişsiz
+  döşemeler; kiriş, kolon, perde; masif, lamine, CLT ve karkas ahşap sistemler. **TS 500** ve **TBDY 2018**
+  sınırlarıyla ön boyutlandırır.
+- **İmar ve mekân kurallarını uygular:** emsal, TAKS, bahçe mesafeleri, merdiven, rampa, asgari oda ölçüleri, kat
+  yükseklikleri (**Planlı Alanlar İmar Yönetmeliği**), güneş ve gölge, ölçek ve pafta.
 
-Claude: [emsal_hesapla] [bahce_mesafeleri] [merdiven_tasarla]
-        Taban alanın en fazla 287 m², emsale esas toplam alan 1230 m², emsal harici en fazla 369 m² (Md. 5(8)).
-        6 katta ön bahçe 5.00 m, yan ve arka bahçe 4.00 m (Md. 23).
-        Asansörlü binada 17 rıht × 17.65 cm, basamak 27 cm (2a+b = 62.3), iki kol 9 + 8 rıht...
-```
+Dil modelleri yönetmelik sayılarını sık sık uydurur ve çizim yapamaz. Bu sunucuda hesaplar ve çizimler kodla yapılıyor,
+her sonuçta madde numarası yazıyor.
 
-## Araçlar
-
-| Araç | Ne yapar |
+| Plan (1/50) | Kaset döşeme kalıp planı (1/100) |
 |---|---|
-| `emsal_hesapla` | Parsel alanı + KAKS + TAKS → en fazla taban alanı, toplam alan, emsal harici sınır; tasarımını kontrol eder |
-| `bahce_mesafeleri` | Kat sayısına göre ön, yan, arka bahçe mesafeleri |
-| `merdiven_tasarla` | Kat yüksekliğinden rıht sayısı, rıht/basamak ölçüsü, eğim, kol uzunlukları; genişlik kontrolü |
-| `rampa_tasarla` | Kot farkına göre en fazla engelli rampası eğimi ve gereken yatay uzunluk |
-| `piyes_kontrol` | Oda listesini asgari alan ve dar kenar ölçüleriyle karşılaştırır |
-| `kat_yuksekligi_kontrol` | Konut, ticaret, karma bölgede kat yüksekliği ve iç yükseklik kontrolü |
-| `ihtiyac_programi` | Mekân listesi → net alan, grup yüzdeleri, sirkülasyon ve duvar payıyla brüt alan; hedef alana sığıyor mu |
-| `gunes_konumu` | Bir yer ve saatte güneşin yükseklik açısı, yönü, gölge boyu ve yönü |
-| `gun_boyu_golge` | Bir gün boyunca saat saat gölge tablosu, gün doğumu ve batımı |
-| `kritik_gunler_golge` | 21 Haziran, 21 Aralık ve ekinokslarda öğle açısı ve gölgeler (gölge etüdü için) |
-| `olcek_cevir` | Gerçek ölçü ↔ çizim/maket ölçüsü |
-| `pafta_sec` | Plan verilen ölçekte A4–A0'dan hangisine sığar, her kağıda sığan en büyük ölçek ne |
-| `maket_malzeme` | Duvar, döşeme, kolon kalınlıklarının maketteki karşılığı ve en yakın plaka kalınlığı |
+| ![plan](docs/ornekler/plan.png) | ![kaset](docs/ornekler/kaset.png) |
+| **Bina kesiti** | **Merdiven planı ve kesiti** |
+| ![kesit](docs/ornekler/kesit.png) | ![merdiven](docs/ornekler/merdiven.png) |
+| **Tekil temel + bağ kirişleri** | **Kazıklı radye** |
+| ![temel](docs/ornekler/temel_tekil.png) | ![kazik](docs/ornekler/temel_kazikli.png) |
+| **Kirişsiz kaset (kolon başlıklı)** | **Dişli döşeme** |
+| ![kaset2](docs/ornekler/kaset_kirissiz.png) | ![disli](docs/ornekler/disli.png) |
+| **Ahşap karkas duvar** | **Ahşap çatı makası (W)** |
+| ![karkas](docs/ornekler/karkas_duvar.png) | ![makas](docs/ornekler/cati_makasi.png) |
 
-Bir **kaynak** (`mimar://yonetmelik-ozeti`, sık kullanılan sayıların madde numaralı özeti) ve bir **hazır istem**
-(`proje_kontrol`, projeyi baştan sona kontrol ettirir) da var.
+Örnek planda sunucu banyonun net dar kenarını 1.40 m buldu ve yönetmelikteki 1.50 m sınırının altında olduğunu
+uyardı (Md. 29).
+
+## Nasıl konuşulur
+
+```
+Sen:    Samsun'da 820 m² parsel, emsal 1.50, TAKS 0.35. Bodrumlu 5 katlı konut, aks aralıkları 5-5-4 m.
+        Kat planını, A-A kesitini, temel planını ve kaset döşeme kalıp planını çiz.
+
+Claude: [emsal_hesapla] [bahce_mesafeleri] [temel_sec → radye] [kolon_on_boyut → 40/40]
+        [doseme_on_boyut] [plan_ciz] [kesit_ciz] [temel_ciz] [doseme_ciz]
+        Taban alanın en fazla 287 m², emsale esas alan 1230 m²... Radye kalınlığı ön boyutta 0.70 m...
+        Dosyalar: architect-cizimler/kat_plani.dxf, a-a_kesiti.dxf, temel_radye.dxf, doseme_kaset.dxf
+```
+
+`proje_ciz` hazır istemi bu akışı baştan sona yürütür.
+
+## Araçlar (29)
+
+**Çizim** (DXF + SVG + PNG, önizleme asistana görüntü olarak da döner)
+
+| Araç | Çizer |
+|---|---|
+| `plan_ciz` | Odaları aks dikdörtgeni olarak alır; duvarları (poşe), kapı açılışlarını, pencereleri, aksları, zincir ölçüleri, oda adı ve net alanı, kuzey okunu, anteti çizer; oda ölçülerini yönetmelikle kontrol eder |
+| `kesit_ciz` | Temel, bodrum perdesi, döşemeler, kirişler, kolonlar, düz/eğik çatı, kotlar, kat yükseklikleri |
+| `merdiven_ciz` | U ya da tek kollu merdiven: plan (basamak no, çıkış oku, sahanlık) ve kesit (plak, küpeşte, kotlar) |
+| `temel_ciz` | Tekil + bağ kirişi, sürekli (ters T), radye, kazıklı; tipik temel kesiti 1/25 |
+| `doseme_ciz` | Kirişli plak, dişli (dağıtma nervürlü), kaset (kirişli ya da kirişsiz, kolon başlıklı), kirişsiz; nervür detayı 1/20, kalıp adedi |
+| `ahsap_doseme_ciz` | Ahşap kirişleme planı + katmanlı döşeme kesiti 1/10 |
+| `karkas_duvar_ciz` | Platform karkas duvar: başlıklar, dikmeler, lentolar, kuşaklar |
+| `cati_makasi_ciz` | Babalı (≤ 8 m) ya da W/Fink makas |
+
+**Taşıyıcı sistem:** `tasiyici_sistem_oner`, `doseme_on_boyut`, `kiris_on_boyut`, `kolon_on_boyut`, `perde_on_boyut`,
+`temel_sec`, `temel_on_boyut`, `ahsap_on_boyut`
+
+**İmar ve mekân:** `emsal_hesapla`, `bahce_mesafeleri`, `merdiven_tasarla`, `rampa_tasarla`, `piyes_kontrol`,
+`kat_yuksekligi_kontrol`, `ihtiyac_programi`
+
+**Güneş, ölçek:** `gunes_konumu`, `gun_boyu_golge`, `kritik_gunler_golge`, `olcek_cevir`, `pafta_sec`, `maket_malzeme`
+
+**Kaynaklar:** `architect://tasiyici-sistemler` (temel, döşeme ve ahşap sistemler için başvuru notu),
+`architect://yonetmelik-ozeti`. **İstemler:** `proje_ciz`, `proje_kontrol`.
 
 ## Kurulum
 
-Python 3.10+ ve [uv](https://docs.astral.sh/uv/) yeterli.
+Python 3.10+ ve [uv](https://docs.astral.sh/uv/) yeterli. PNG önizleme için `onizleme` eki (cairosvg) önerilir.
 
 ### Claude Desktop
 
-`claude_desktop_config.json` dosyasına ekle (Ayarlar → Geliştirici → Yapılandırmayı düzenle):
+`claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
-    "mimar": {
+    "architect": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/KULLANICI_ADI/mimar-mcp", "mimar-mcp"]
+      "args": ["--from", "architect-tr-mcp[onizleme] @ git+https://github.com/ErenBedir/architect-tr-mcp", "architect-tr-mcp"],
+      "env": { "ARCHITECT_TR_CIKTI": "C:/Users/SEN/Desktop/architect-cizimler" }
     }
   }
 }
 ```
 
+`ARCHITECT_TR_CIKTI` çizimlerin kaydedileceği klasördür.
+
 ### Claude Code
 
 ```bash
-claude mcp add mimar -- uvx --from git+https://github.com/KULLANICI_ADI/mimar-mcp mimar-mcp
+claude mcp add architect -- uvx --from "architect-tr-mcp[onizleme] @ git+https://github.com/ErenBedir/architect-tr-mcp" architect-tr-mcp
 ```
 
-### Yerelde geliştirme
+### Geliştirme
 
 ```bash
-git clone https://github.com/KULLANICI_ADI/mimar-mcp
-cd mimar-mcp
+git clone https://github.com/ErenBedir/architect-tr-mcp
+cd architect-tr-mcp
 pip install -e ".[test]"
-pytest
-mimar-mcp            # stdio üzerinden çalışır
+pytest            # 44 test
 ```
 
-## Kaynak ve sınırlar
+## DXF katmanları
 
-Sayılar **Planlı Alanlar İmar Yönetmeliği**'nden (RG 03.07.2017 / 30113, 1 Temmuz 2026 itibarıyla değişikliklerle birlikte)
-alındı ve [`src/mimar_mcp/yonetmelik.py`](src/mimar_mcp/yonetmelik.py) dosyasında madde numaralarıyla tek yerde duruyor.
-Yönetmelik değişirse yalnızca o dosyayı güncellemek yeterli.
+`AKS`, `DUVAR`, `BETONARME`, `KOLON`, `KIRIS`, `DOSEME`, `NERVUR`, `TEMEL`, `KAZIK`, `GROBETON`, `ZEMIN`, `AHSAP`,
+`KAPI`, `PENCERE`, `MERDIVEN`, `OLCU`, `YAZI`, `KOT`, `ANTET`. Birim metre; kesilen elemanlar taralıdır.
 
-- Uygulama imar planı notları, plan hükümleri ve belediyelerin kendi imar yönetmelikleri (İstanbul, Mersin vb.) bu
-  değerlerden önce gelir.
-- Yangın yönetmeliği, otopark yönetmeliği ve TS 9111'in tamamı henüz kapsanmıyor.
-- Güneş hesabı yaklaşık astronomik formüllerle yapılır (hata ~0.01°), atmosferik kırılma hesaba katılmaz; doğuş/batış
-  saatleri resmi saatlerden birkaç dakika sapabilir.
-- Bu bir çalışma aracı; ruhsat projesi için resmi metinle kontrol et.
+## Kaynaklar ve sınırlar
+
+- İmar: Planlı Alanlar İmar Yönetmeliği (RG 03.07.2017/30113, 1 Temmuz 2026 itibarıyla). Sayılar
+  [`yonetmelik.py`](src/architect_tr/yonetmelik.py) dosyasında madde numaralarıyla duruyor.
+- Taşıyıcı: TS 500 (2000) ve TBDY 2018 alt/üst sınırları, [`tasiyici.py`](src/architect_tr/tasiyici.py). Her sonuç
+  "yönetmelik" ve "pratik" değerleri ayrı gösterir.
+- Ahşap: Ahşap Binaların Tasarım, Hesap ve Yapım Esaslarına Dair Yönetmelik ile TS EN 1995 esastır. Buradaki ahşap
+  oranları pratik başlangıç değerleridir.
+- **Bu bir ön tasarım aracıdır.** Statik hesap yapmaz. Kesin kesitler inşaat mühendisinin hesabıyla, temel türü zemin
+  etüdüyle belirlenir. Plan notları ve yerel imar yönetmelikleri önceliklidir.
+- Henüz yok: yangın ve otopark yönetmelikleri, çelik birleşim detayları, 3B model (IFC).
 
 ## Katkı
 
-Yeni araç önerileri ve düzeltmeler için issue ya da pull request açabilirsin. Özellikle aranan katkılar:
-
-- Otopark Yönetmeliği'ne göre otopark ihtiyacı
-- Binaların Yangından Korunması Hakkında Yönetmelik'e göre kaçış mesafesi ve çıkış genişliği
-- Büyükşehir imar yönetmeliklerindeki farklar
-- Daha fazla il koordinatı (`gunes.py` içindeki `ILLER`)
-
-Yeni bir sayı eklerken `yonetmelik.py`'ye madde numarasıyla yaz ve `tests/` altına test ekle.
+Issue ve pull request'e açık. Özellikle aranan katkılar: IFC/3B çıktı, yangın kaçış hesabı, otopark yönetmeliği,
+çelik sistemler, büyükşehir imar farkları. Yeni bir yönetmelik sayısı eklerken kaynağını ve maddesini yaz, test ekle.
 
 ## Lisans
 

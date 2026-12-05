@@ -1,6 +1,6 @@
 import pytest
 
-from mimar_mcp import gunes, imar, mekan, merdiven, olcek
+from architect_tr import gunes, imar, mekan, merdiven, olcek
 
 
 def test_emsal_temel():

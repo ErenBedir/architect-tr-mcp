@@ -1,12 +1,12 @@
 [project]
-name = "mimar-mcp"
-version = "0.1.0"
-description = "Mimarlık için Türkçe MCP sunucusu: imar yönetmeliği hesapları, merdiven, rampa, güneş/gölge, ölçek"
+name = "architect-tr-mcp"
+version = "0.2.0"
+description = "Mimari proje çizen (DXF) ve Türk yönetmeliklerine göre hesap yapan MCP sunucusu: plan, kesit, temel, kaset döşeme, ahşap sistemler, imar"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.2"]
-keywords = ["mcp", "mimarlık", "architecture", "imar", "turkey", "claude"]
+dependencies = ["mcp>=1.10", "ezdxf>=1.1", "shapely>=2.0"]
+keywords = ["mcp", "mimarlık", "architecture", "dxf", "cad", "imar", "ts500", "tbdy", "turkey", "claude"]
 classifiers = [
     "Natural Language :: Turkish",
     "Programming Language :: Python :: 3",
@@ -14,17 +14,18 @@ classifiers = [
 ]
 
 [project.scripts]
-mimar-mcp = "mimar_mcp.server:main"
+architect-tr-mcp = "architect_tr.server:main"
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+onizleme = ["cairosvg>=2.7"]
+test = ["pytest>=7", "cairosvg>=2.7"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/mimar_mcp"]
+packages = ["src/architect_tr"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
