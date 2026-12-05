@@ -59,16 +59,45 @@ Claude: [emsal_hesapla] [bahce_mesafeleri] [temel_sec → radye] [kolon_on_boyut
 | `karkas_duvar_ciz` | Platform karkas duvar: başlıklar, dikmeler, lentolar, kuşaklar |
 | `cati_makasi_ciz` | Babalı (≤ 8 m) ya da W/Fink makas |
 
-**Taşıyıcı sistem:** `tasiyici_sistem_oner`, `doseme_on_boyut`, `kiris_on_boyut`, `kolon_on_boyut`, `perde_on_boyut`,
-`temel_sec`, `temel_on_boyut`, `ahsap_on_boyut`
+**Taşıyıcı sistem** (TS 500, TBDY 2018 sınırları + pratik oranlar)
 
-**İmar ve mekân:** `emsal_hesapla`, `bahce_mesafeleri`, `merdiven_tasarla`, `rampa_tasarla`, `piyes_kontrol`,
-`kat_yuksekligi_kontrol`, `ihtiyac_programi`
+| Araç | Ne yapar |
+|---|---|
+| `tasiyici_sistem_oner` | Açıklığa uygun döşeme/çatı sistemlerini (betonarme, çelik, ahşap) ekonomik açıklık ve yükseklik oranlarıyla listeler |
+| `doseme_on_boyut` | Kirişli plak, dişli, kaset ve kirişsiz döşeme kalınlığı; nervür aralığı, genişliği, üst plak ve dağıtma nervürü kontrolü |
+| `kiris_on_boyut` | Kiriş kesiti; genişlik ≥ 25 cm, yükseklik ≥ 30 cm ve ≥ 3 × döşeme, h ≤ 3.5 b kontrolü |
+| `kolon_on_boyut` | Etki alanı ve kat sayısından eksenel yük; en küçük boyut 30 cm ve Ndm ≤ 0.40·Ac·fck ile kolon kesiti |
+| `perde_on_boyut` | Perde kalınlığı (≥ kat yüksekliği/16 ve ≥ 25 cm) |
+| `temel_sec` | Zemin, kat sayısı, bodrum ve yeraltı suyuna göre tekil / sürekli / radye / kazıklı önerisi |
+| `temel_on_boyut` | Temel taban ölçüleri, yükseklik, bağ kirişi, radye kalınlığı, kazık aralığı ve adedi |
+| `ahsap_on_boyut` | Ahşap kiriş, CLT döşeme, karkas dikme ve çatı makası için pratik kesitler |
 
-**Güneş, ölçek:** `gunes_konumu`, `gun_boyu_golge`, `kritik_gunler_golge`, `olcek_cevir`, `pafta_sec`, `maket_malzeme`
+**İmar ve mekân** (Planlı Alanlar İmar Yönetmeliği)
 
-**Kaynaklar:** `architect://tasiyici-sistemler` (temel, döşeme ve ahşap sistemler için başvuru notu),
-`architect://yonetmelik-ozeti`. **İstemler:** `proje_ciz`, `proje_kontrol`.
+| Araç | Ne yapar |
+|---|---|
+| `emsal_hesapla` | Parsel alanı + KAKS + TAKS → en fazla taban alanı, toplam alan, emsal harici sınır; tasarımını kontrol eder |
+| `bahce_mesafeleri` | Kat sayısına göre ön, yan, arka bahçe mesafeleri |
+| `merdiven_tasarla` | Kat yüksekliğinden rıht sayısı, rıht/basamak ölçüsü, eğim, kol uzunlukları; genişlik kontrolü |
+| `rampa_tasarla` | Kot farkına göre en fazla engelli rampası eğimi ve gereken yatay uzunluk |
+| `piyes_kontrol` | Oda listesini asgari alan ve dar kenar ölçüleriyle karşılaştırır |
+| `kat_yuksekligi_kontrol` | Konut, ticaret, karma bölgede kat yüksekliği ve iç yükseklik kontrolü |
+| `ihtiyac_programi` | Mekân listesi → net alan, grup yüzdeleri, sirkülasyon ve duvar payıyla brüt alan; hedef alana sığıyor mu |
+
+**Güneş, ölçek, maket**
+
+| Araç | Ne yapar |
+|---|---|
+| `gunes_konumu` | Bir yer ve saatte güneşin yükseklik açısı, yönü, gölge boyu ve yönü |
+| `gun_boyu_golge` | Bir gün boyunca saat saat gölge tablosu, gün doğumu ve batımı |
+| `kritik_gunler_golge` | 21 Haziran, 21 Aralık ve ekinokslarda öğle açısı ve gölgeler (gölge etüdü için) |
+| `olcek_cevir` | Gerçek ölçü ↔ çizim/maket ölçüsü |
+| `pafta_sec` | Plan verilen ölçekte A4–A0'dan hangisine sığar, her kağıda sığan en büyük ölçek ne |
+| `maket_malzeme` | Duvar, döşeme, kolon kalınlıklarının maketteki karşılığı ve en yakın plaka kalınlığı |
+
+Bir **kaynak** `architect://tasiyici-sistemler` (temel, döşeme ve ahşap sistemler için başvuru notu), bir **kaynak**
+`architect://yonetmelik-ozeti` (sık kullanılan imar sayılarının madde numaralı özeti) ve iki **hazır istem** var:
+`proje_ciz` (ihtiyaç programından paftalara kadar proje üretir) ve `proje_kontrol` (projeyi baştan sona kontrol eder).
 
 ## Kurulum
 
