@@ -1,11 +1,11 @@
 [project]
 name = "architect-tr-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Mimari proje çizen (DXF) ve Türk yönetmeliklerine göre hesap yapan MCP sunucusu: plan, kesit, temel, kaset döşeme, ahşap sistemler, imar"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.10", "ezdxf>=1.1", "shapely>=2.0"]
+dependencies = ["mcp>=1.10", "ezdxf>=1.1", "shapely>=2.0", "numpy>=1.24", "matplotlib>=3.7", "pillow>=9", "ifcopenshell>=0.8"]
 keywords = ["mcp", "mimarlık", "architecture", "dxf", "cad", "imar", "ts500", "tbdy", "turkey", "claude"]
 classifiers = [
     "Natural Language :: Turkish",

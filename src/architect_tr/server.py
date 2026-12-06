@@ -30,6 +30,10 @@ TAŞIYICI SİSTEM: tasiyici_sistem_oner, doseme_on_boyut, kiris_on_boyut,
 kolon_on_boyut, perde_on_boyut, temel_sec, temel_on_boyut, ahsap_on_boyut
 (TS 500, TBDY 2018 sınırları + pratik oranlar).
 
+KARMAŞIK FORM (eskizden gerçeğe): kabuk_secenekleri → kullanıcı seçer → kabuk_rasyonellestir.
+Kullanıcı arazi ve eskiz verirse önce eskizi yorumla, kabuk_secenekleri ile 3 seçenek sun, seçimi bekle,
+sonra seçileni (isteğine göre değiştirerek) kabuk_rasyonellestir ile 3B DXF + IFC + pafta olarak üret.
+
 İMAR VE MEKÂN: emsal, bahçe mesafesi, merdiven, rampa, piyes, kat yüksekliği,
 ihtiyaç programı (Planlı Alanlar İmar Yönetmeliği). GÜNEŞ, ÖLÇEK, PAFTA.
 
@@ -455,6 +459,74 @@ def ahsap_on_boyut(
 ) -> dict:
     """Ahşap kiriş, CLT döşeme, karkas dikme ve çatı makası için pratik ön boyutlar."""
     return tasiyici.ahsap_on_boyut(eleman, aciklik_m, aralik_m, malzeme)
+
+
+
+# ================================================================ FORM: KARMAŞIK YAPILAR
+@mcp.tool(structured_output=False)
+def kabuk_secenekleri(
+    arazi_en_m: Annotated[float, Field(description="Arazinin x yönündeki kullanılabilir eni, m (çekme mesafeleri düşülmüş)")],
+    arazi_boy_m: Annotated[float, Field(description="Arazinin y yönündeki kullanılabilir boyu, m")],
+    en_yuksek_m: Annotated[float, Field(description="En yüksek kabuğun hedef yüksekliği, m")],
+    kabuk_sayisi: Annotated[int, Field(description="Toplam kabuk sayısı", ge=2, le=8)] = 4,
+    klasor: KLASOR = None,
+):
+    """KONSEPT AŞAMASI: araziye sığan üç farklı kabuk kurgusu üretir (A kademeli dizi / B karşılıklı gruplar /
+    C ikiz salon) ve yan yana 3B önizlemesini döndürür. Kullanıcı birini seçer; seçilen seçeneğin 'kabuklar'
+    listesi (gerekirse kullanıcının isteğine göre değiştirilerek) kabuk_rasyonellestir aracına verilir.
+    Kullanıcının eskizini yorumlarken: kabuk sayısını, en yüksek noktayı ve kabukların hangi yöne açıldığını eskizden çıkar."""
+    from .form.cikti import secenek_kolaji
+    from .form.kabuk import KabukTanimi, kabuk_kur, secenekleri_uret
+
+    sec = secenekleri_uret(arazi_en_m, arazi_boy_m, en_yuksek_m, kabuk_sayisi)
+    yol = klasor or cikti_klasoru()
+    os.makedirs(yol, exist_ok=True)
+    gorsel = os.path.abspath(os.path.join(yol, "kabuk_secenekleri.png"))
+    gruplar = [(f"{s['kod']} — {s['ad']}", [kabuk_kur(KabukTanimi(**k), s["kure_yaricapi_m"], 16, 24) for k in s["kabuklar"]])
+               for s in sec]
+    secenek_kolaji(gruplar, gorsel)
+    ozet = {"secenekler": sec, "gorsel": gorsel,
+            "sonraki_adim": "Kullanıcıya seçenekleri kısaca anlat ve birini seçmesini iste. Seçilen 'kabuklar' listesini "
+                            "kabuk_rasyonellestir'e ver."}
+    return [json.dumps(ozet, ensure_ascii=False, indent=1), Image(path=gorsel)]
+
+
+@mcp.tool(structured_output=False)
+def kabuk_rasyonellestir(
+    kabuklar: Annotated[list[dict] | None, Field(description='Kabuk listesi: [{"ad": "A1", "yari_aciklik": 24, "tepe_yuksekligi": 54, '
+                                                             '"konum_y": 0, "tepe_ofseti": 34, "yon": 1, "konum_x": 0}]. '
+                                                             'yari_aciklik: ayağın simetri ekseninden uzaklığı; tepe_ofseti: tepenin ayaktan '
+                                                             'eksen boyunca uzaklığı; yon: kabuğun açıldığı yön (+1/-1). Boşsa onayar kullanılır.')] = None,
+    onayar: Annotated[Literal["sydney"] | None, Field(description="Hazır örnek: 'sydney' (Sydney Opera Binası'ndan esinlenen 4 kabuk)")] = None,
+    kure_yaricapi_m: Annotated[float, Field(description="Bütün kabukların türetildiği ortak küre yarıçapı, m (Sydney: 75)")] = 75.0,
+    kaburga_sayisi: Annotated[int, Field(description="Her kabuk yarısındaki kaburga sayısı", ge=6, le=80)] = 24,
+    segment_boyu_m: Annotated[float, Field(description="Prefabrik kaburga segmentinin yay boyu, m")] = 4.5,
+    ad: Annotated[str, Field(description="Proje/dosya adı")] = "kabuk_sistemi",
+    klasor: KLASOR = None,
+):
+    """GERÇEĞE DÖNÜŞTÜRME: serbest kabukları Sydney Opera Binası'nın küresel çözümüyle inşa edilebilir hale getirir.
+    Bütün kabuklar tek bir kürenin parçası olur; kaburgalar aynı eğrilikte büyük çember yaylarıdır ve aynı kalıptan
+    dökülen prefabrik segmentlere bölünür. Çıktılar: 3B DXF (AutoCAD), IFC4 (Revit/ArchiCAD), döndürülebilir 3B HTML,
+    2B pafta (çatı planı, görünüş, kaburga kalıbı), üretilebilirlik raporu ve geometri kontrolleri."""
+    from .form.cikti import hepsini_kaydet
+    from .form.kabuk import KabukTanimi, rasyonellestir, sydney_onayari
+
+    if kabuklar:
+        tanim = [KabukTanimi(**{k: v for k, v in kb.items() if k in KabukTanimi.__dataclass_fields__}) for kb in kabuklar]
+    elif onayar == "sydney":
+        tanim = sydney_onayari()
+    else:
+        raise ValueError("kabuklar listesi ya da onayar='sydney' verin")
+    sonuc, rapor = rasyonellestir(tanim, kure_yaricapi_m, kaburga_sayisi, segment_boyu_m)
+    dosyalar = hepsini_kaydet(sonuc, rapor, klasor or cikti_klasoru(), dosya_adi(ad))
+    ozet = {"dosyalar": dosyalar, "rapor": rapor,
+            "acma": {"AutoCAD": "_3b.dxf dosyasını açın; 3B görünüm için VSCURRENT > Realistic",
+                     "Revit": ".ifc dosyasını Dosya > Aç > IFC ya da Ekle > IFC Bağla ile açın",
+                     "Tarayıcı": ".html dosyasını çift tıklayın (internet gerekir)"}}
+    sonuc_liste: list = [json.dumps(ozet, ensure_ascii=False, indent=1)]
+    if os.path.exists(dosyalar["onizleme_png"]):
+        sonuc_liste.append(Image(path=dosyalar["onizleme_png"]))
+    return sonuc_liste
 
 
 # ---------------------------------------------------------------- kaynak

@@ -15,6 +15,42 @@ Claude, Cursor ya da MCP destekleyen başka bir asistana bağlayınca asistan:
 Dil modelleri yönetmelik sayılarını sık sık uydurur ve çizim yapamaz. Bu sunucuda hesaplar ve çizimler kodla yapılıyor,
 her sonuçta madde numarası yazıyor.
 
+## Yeni: karmaşık formları gerçeğe dönüştürme
+
+Bir arazi ve aklındaki yapının eskizini ver. Asistan eskizi yorumlar, araziye sığan **üç farklı konsept** sunar.
+Sen birini seçersin; seçtiğin form **inşa edilebilir hale getirilir**: tekrar eden parçalara indirgenir, geometrisi
+kontrol edilir, AutoCAD ve Revit'te açılacak dosyalar olarak teslim edilir.
+
+İlk uzmanlık alanı **kabuklar**: Sydney Opera Binası'nın çözümü. Utzon'un serbest kabukları yıllarca inşa
+edilemedi. 1961'de bulunan çözüm, bütün kabukları **aynı yarıçaplı tek bir kürenin parçalarından** türetmekti. Böylece
+her kaburga aynı eğrilikte bir daire yayı oldu ve aynı kalıptan dökülen prefabrik segmentlerle kuruldu.
+`kabuk_rasyonellestir` aracı bu yöntemi herhangi bir kabuk kurgusuna uygular.
+
+| 1. Üç konsept (`kabuk_secenekleri`) |
+|---|
+| ![seçenekler](docs/ornekler/kabuk_secenekleri.png) |
+
+| 2. Seçilen formun 3B modeli (tarayıcıda döndürülebilir) | 3. Pafta: çatı planı, görünüş, kaburga kalıbı |
+|---|---|
+| ![3B](docs/ornekler/sydney_3b.png) | ![pafta](docs/ornekler/sydney_pafta.png) |
+
+Sydney örneğinde (4 kabuk, R = 75 m) sonuç: 192 kaburga, 2060 prefabrik segment, bunların 1870'i aynı 4.50 m'lik
+standart parça; bütün segmentler tek eğrilikte bir kalıptan. Her noktanın küreden sapması 0.000 mm, kabuk yarıları
+mahyada çatlaksız birleşiyor.
+
+**Çıktılar:** `_3b.dxf` (AutoCAD: kabuk yüzeyleri MESH, kaburgalar 3B çizgi, kabuk başına katman) · `.ifc`
+(IFC4, Revit/ArchiCAD: kabuklar `IfcRoof`, kaburgalar `IfcMember`) · `.html` (3B görüntüleyici) · `_pafta.dxf`
+(2B pafta) · `_rapor.json` (üretilebilirlik raporu ve kontroller).
+
+**Sıradaki form aileleri:** form bulma ile sadece basınç çalışan kabuklar (Gaudí, Isler) · hiperbolik paraboloidler
+(Candela, düz kalıp tahtasıyla dökülen eğri yüzey) · konsollar (Şelale Evi: arka açıklık oranı, sehim, ard-germe) ·
+serbest yüzey panelleme (düz cam/sac panele bölme, panel tipi sayımı).
+
+> "Hatasız" burada geometrik olarak kapalı, ölçülü ve üretilebilir form demektir. Kaburga kesitleri, birleşimler ve
+> kabuk stabilitesi mühendis hesabıyla belirlenir.
+
+## Örnek paftalar
+
 | Plan (1/50) | Kaset döşeme kalıp planı (1/100) |
 |---|---|
 | ![plan](docs/ornekler/plan.png) | ![kaset](docs/ornekler/kaset.png) |
@@ -44,7 +80,7 @@ Claude: [emsal_hesapla] [bahce_mesafeleri] [temel_sec → radye] [kolon_on_boyut
 
 `proje_ciz` hazır istemi bu akışı baştan sona yürütür.
 
-## Araçlar (29)
+## Araçlar (31)
 
 **Çizim** (DXF + SVG + PNG, önizleme asistana görüntü olarak da döner)
 
@@ -58,6 +94,13 @@ Claude: [emsal_hesapla] [bahce_mesafeleri] [temel_sec → radye] [kolon_on_boyut
 | `ahsap_doseme_ciz` | Ahşap kirişleme planı + katmanlı döşeme kesiti 1/10 |
 | `karkas_duvar_ciz` | Platform karkas duvar: başlıklar, dikmeler, lentolar, kuşaklar |
 | `cati_makasi_ciz` | Babalı (≤ 8 m) ya da W/Fink makas |
+
+**Karmaşık form**
+
+| Araç | Ne yapar |
+|---|---|
+| `kabuk_secenekleri` | Arazi ölçüsü ve hedef yükseklikten üç kabuk kurgusu üretir (kademeli dizi, karşılıklı gruplar, ikiz salon), araziye sığdırır, yan yana 3B önizleme döndürür |
+| `kabuk_rasyonellestir` | Seçilen kabukları ortak küreden türetir; kaburgalar, prefabrik segmentler, kaplama alanı, geometri kontrolleri; 3B DXF, IFC, HTML ve pafta üretir. `onayar="sydney"` hazır örnek |
 
 **Taşıyıcı sistem** (TS 500, TBDY 2018 sınırları + pratik oranlar)
 
@@ -133,7 +176,7 @@ claude mcp add architect -- uvx --from "architect-tr-mcp[onizleme] @ git+https:/
 git clone https://github.com/ErenBedir/architect-tr-mcp
 cd architect-tr-mcp
 pip install -e ".[test]"
-pytest            # 44 test
+pytest            # 51 test
 ```
 
 ## DXF katmanları
@@ -151,7 +194,7 @@ pytest            # 44 test
   oranları pratik başlangıç değerleridir.
 - **Bu bir ön tasarım aracıdır.** Statik hesap yapmaz. Kesin kesitler inşaat mühendisinin hesabıyla, temel türü zemin
   etüdüyle belirlenir. Plan notları ve yerel imar yönetmelikleri önceliklidir.
-- Henüz yok: yangın ve otopark yönetmelikleri, çelik birleşim detayları, 3B model (IFC).
+- Henüz yok: yangın ve otopark yönetmelikleri, çelik birleşim detayları; kabuk dışındaki karmaşık form aileleri.
 
 ## Katkı
 
